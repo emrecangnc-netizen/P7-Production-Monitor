@@ -1,6 +1,6 @@
 # Module 1 — Test Plan
 
-The test cases below were executed against the standalone Module 1 input-reader harness built from this repository's `input.c`, `input.h`, and `common.h`. This harness validates CSV reading only; it is not the complete four-module OEE report application.
+The Module 1 input-reader harness was compiled from this repository's `input.c`, `input.h`, `common.h`, `main.c`, and `Makefile` using GCC with strict warnings. The harness validates CSV reading only; it is not the complete four-module OEE report application.
 
 | Test | Input / condition | Expected result | Actual result | Status |
 |---|---|---|---|---|
@@ -17,6 +17,8 @@ The test cases below were executed against the standalone Module 1 input-reader 
 | Fewer than 24 records | `tests/short.csv`, 23 data records | Reject; 24 records are required by MIN_RECORDS | Exit 1; `ERROR: invalid record at line 25.` | PASS |
 | Extra CSV column | `tests/extra_column.csv`, 6 fields in one row | Reject malformed record | Exit 1; `ERROR: invalid record at line 4.` | PASS |
 | Blank data row | `tests/blank_row.csv`, empty physical data row | Reject malformed record | Exit 1; `ERROR: invalid record at line 4.` | PASS |
+| Non-finite downtime | `tests/nan_downtime.csv`, downtime_min = NaN | Reject the record | Exit 1; `ERROR: invalid record at line 5.` | PASS |
+| Non-finite energy | `tests/infinite_energy.csv`, energy_kWh = infinity | Reject the record | Exit 1; `ERROR: invalid record at line 7.` | PASS |
 | Missing input file | Non-existent path | Print file-open error; non-zero exit | Exit 1; file-open error printed | PASS |
 
 ## Required team-created CSV files
@@ -38,10 +40,12 @@ The original sample was copied unchanged to `tests/sample_input.csv`.
 - `tests/short.csv`
 - `tests/extra_column.csv`
 - `tests/blank_row.csv`
+- `tests/nan_downtime.csv`
+- `tests/infinite_energy.csv`
 
-## Execution scope and limitation
+## Build and execution
 
-The standalone Module 1 harness was compiled with:
+The standalone Module 1 input-reader harness was compiled successfully using:
 
 ```sh
 make clean
@@ -50,6 +54,10 @@ make
 
 Compiler flags: `-std=c11 -Wall -Wextra -Werror -pedantic`.
 
-The harness calls `read_records()` and reports the number of accepted records. It does not calculate Availability, Performance, Quality, OEE, energy per unit, classes, or the final report because Modules 2–4 are not integrated in this repository snapshot.
+All 16 cases above passed against the standalone input-reader harness. For valid CSVs, the harness reported 24 records accepted. For invalid CSVs, it returned a non-zero exit and emitted the expected diagnostic. The missing-file test emitted a file-open error and returned non-zero.
+
+## Execution scope and limitation
+
+The current `main.c` is a temporary Module 1 test harness. It calls `read_records()` and reports the number of accepted records. It does not create the final `output.txt` report and does not calculate Availability, Performance, Quality, OEE, energy per unit, classes, or summary data. The complete four-module program must replace this harness during integration.
 
 The specification's R1 request for up to 500 records conflicts with R2's requirement that hour must be in the inclusive range 0–23 and strictly increase. Under both rules, at most 24 records are possible in one file. The implementation retains a 500-element buffer but validates hour according to R2. Ask the instructor how to interpret this ambiguity.
