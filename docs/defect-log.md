@@ -4,8 +4,8 @@ Record each issue found during implementation, integration, or testing.
 
 | ID | Date | Module | Description | Severity | Owner | Status | Resolution / evidence |
 |---|---|---|---|---|---|---|---|
-| INT-001 | 2026-12-08 | Integration / M1 | This repository snapshot does not contain `input.c`, `main.c`, or `Makefile`. Therefore the Module 1 implementation cannot be built or tested as part of the complete executable in this repository yet. | Medium | Module owners / integration lead | Open | Confirmed by checking the repository paths. Recheck after the integrated source files and Makefile are added. |
+| SPEC-001 | 2026-12-08 | Specification / M1 | R1 asks for up to 500 records, but R2 requires hour to remain in 0–23 and strictly increase. Those rules permit no more than 24 records per file. | Medium | Team / instructor clarification | Open | Retained MAX_RECORDS=500 and the specified hour validation. Raise the conflict with the instructor; do not silently change the requirements. |
 
-## Open specification question
+## Test execution note
 
-R1 requires support for up to 500 records, but R2 restricts `hour` to 0–23 and requires strictly increasing hours. Together, those rules permit at most 24 records in one file. This is a specification ambiguity, not a code defect. Ask the instructor how to interpret it before changing either requirement.
+Module 1 standalone CSV-reader tests were executed and their results are recorded in `docs/module1-test-plan.md`. The complete application has not yet been integrated: Modules 2–4 are not present in this repository snapshot, so end-to-end OEE report verification remains pending.
