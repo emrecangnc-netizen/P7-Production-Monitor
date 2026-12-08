@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <math.h>
 #include "input.h"
 
 #define LINE_BUF_SIZE 512
@@ -76,7 +77,8 @@ int read_records(const char *filename, Record records[], int *count) {
             reject_record(fp, line_num, count);
             return 0;
         }
-        if (rec.downtime_min < 0.0 ||
+        if (!isfinite(rec.downtime_min) ||
+            rec.downtime_min < 0.0 ||
             rec.downtime_min > PLANNED_MINUTES_PER_HOUR) {
             reject_record(fp, line_num, count);
             return 0;
@@ -86,7 +88,7 @@ int read_records(const char *filename, Record records[], int *count) {
             reject_record(fp, line_num, count);
             return 0;
         }
-        if (rec.energy_kWh < 0.0) {
+        if (!isfinite(rec.energy_kWh) || rec.energy_kWh < 0.0) {
             reject_record(fp, line_num, count);
             return 0;
         }
