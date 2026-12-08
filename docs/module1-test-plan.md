@@ -1,43 +1,44 @@
 # Module 1 — Test Plan
 
-Record each test's purpose and expected result before running it. The original `sample_input.csv` is a public starting test and must remain unchanged.
+The test cases below were executed against the standalone Module 1 input-reader harness built from this repository's `input.c`, `input.h`, and `common.h`. This harness validates CSV reading only; it is not the complete four-module OEE report application.
 
 | Test | Input / condition | Expected result | Actual result | Status |
 |---|---|---|---|---|
-| Original sample | `sample_input.csv`; 24 valid hourly records | All records accepted | Not run: integrated executable is unavailable in this repository | BLOCKED |
-| Perfect production | `perfect_hours.csv`; 24 hours, no downtime, 120 total and good units each hour | Accepted; downstream calculation should produce OEE 100.00% | CSV structure preflighted; C program not run | BLOCKED |
-| OEE class limits | `class_limits.csv`; hour 0 has 102/120 good units; hour 1 has 72/120; no downtime | Accepted; downstream OEE values should be exactly 85.00% and 60.00% | CSV structure preflighted; C program not run | BLOCKED |
-| Zero output | `zero_output.csv`; one hour has 60 min downtime and zero units; another has zero good units | Accepted when other fields satisfy validation | CSV structure preflighted; C program not run | BLOCKED |
-| Invalid good count | `invalid_records.csv`; `good_units > total_units` on the second data record | Reject; print `ERROR: invalid record at line 3.` to stderr and exit non-zero | Invalid condition confirmed in CSV; C program not run | BLOCKED |
-| Hour lower/upper boundaries | Hours 0 and 23 | Accepted when records are in increasing order | Not run: no executable available | BLOCKED |
-| Hour order violation | Duplicate or decreasing hour | Reject the offending record | Not run: no dedicated CSV test yet and no executable available | BLOCKED |
-| Downtime boundaries | 0 and 60 | Accepted if the performance rule is also satisfied | Not run: no executable available | BLOCKED |
-| Downtime out of range | Below 0 or above 60 | Reject | Not run: no dedicated CSV test yet and no executable available | BLOCKED |
-| Negative values | Negative unit count or energy | Reject | Not run: no dedicated CSV test yet and no executable available | BLOCKED |
-| Performance boundary | `total_units * 0.5 == 60 - downtime_min` | Accepted | Not run: no dedicated CSV test yet and no executable available | BLOCKED |
-| Performance above 100% | `total_units * 0.5 > 60 - downtime_min` | Reject | Not run: no dedicated CSV test yet and no executable available | BLOCKED |
-| Missing file | Input path does not exist | Print file error and exit non-zero | Not run: no executable available | BLOCKED |
-| Capacity | Maximum supported array capacity | Must not write outside the records array | Not run: capacity cannot be exercised without the implementation | BLOCKED |
+| Original sample | `tests/sample_input.csv`, 24 valid records | Accept all 24 records | Exit 0; accepted 24 records | PASS |
+| Perfect production | `tests/perfect_hours.csv`, 24 valid records | Accept all 24 records | Exit 0; accepted 24 records | PASS |
+| OEE class limits | `tests/class_limits.csv`, 24 valid records | Accept all 24 records | Exit 0; accepted 24 records | PASS |
+| Zero output | `tests/zero_output.csv`, valid zero-output scenarios | Accept all 24 records | Exit 0; accepted 24 records | PASS |
+| Invalid good count | `tests/invalid_records.csv`, good_units > total_units on data row 2 | Reject at physical line 3 | Exit 1; `ERROR: invalid record at line 3.` | PASS |
+| Duplicate / non-increasing hour | Dedicated generated CSV, duplicate hour on data row 2 | Reject at physical line 3 | Exit 1; `ERROR: invalid record at line 3.` | PASS |
+| Downtime out of range | Dedicated generated CSV, downtime_min = 61 | Reject at physical line 6 | Exit 1; `ERROR: invalid record at line 6.` | PASS |
+| Negative energy | Dedicated generated CSV, energy_kWh = -1 | Reject at physical line 9 | Exit 1; `ERROR: invalid record at line 9.` | PASS |
+| Performance above 100% | Dedicated generated CSV, required cycle time exceeds run time | Reject at physical line 10 | Exit 1; `ERROR: invalid record at line 10.` | PASS |
+| Performance boundary | Dedicated generated CSV, required cycle time equals run time | Accept all 24 records | Exit 0; accepted 24 records | PASS |
+| Fewer than 24 records | Dedicated 23-record CSV | Reject; 24 records are required by MIN_RECORDS | Exit 1; `ERROR: invalid record at line 25.` | PASS |
+| Extra CSV column | Dedicated generated CSV with 6 fields | Reject malformed record | Exit 1; `ERROR: invalid record at line 4.` | PASS |
+| Blank data row | Dedicated generated CSV with an empty physical data line | Reject malformed record | Exit 1; `ERROR: invalid record at line 4.` | PASS |
+| Missing input file | Non-existent path | Print file-open error; non-zero exit | Exit 1; file-open error printed | PASS |
 
-## Team-created CSV files
+## Required team-created CSV files
 
-The four required additional test files are present in the repository root at this stage:
+- `tests/perfect_hours.csv`
+- `tests/class_limits.csv`
+- `tests/zero_output.csv`
+- `tests/invalid_records.csv`
 
-- `perfect_hours.csv`
-- `class_limits.csv`
-- `zero_output.csv`
-- `invalid_records.csv`
+The original sample was copied unchanged to `tests/sample_input.csv`.
 
-They have not yet been moved into a `tests/` directory because repository consolidation was postponed.
+## Execution scope and limitation
 
-## Current test blocker
+The standalone Module 1 harness was compiled with:
 
-The repository snapshot does not contain `input.c`, `main.c`, or `Makefile`. Therefore the complete program cannot be built or executed here. CSV preflight checks confirm that the listed datasets contain the intended test conditions; they do not prove that the C implementation passes.
+```sh
+make clean
+make
+```
 
-When the integrated source files and Makefile are available:
-1. Build with `make`.
-2. Run the program against the original sample and all four team-created CSV files.
-3. Record the actual process result, stderr output, generated report, and final PASS/FAIL status.
-4. Add dedicated test inputs for the boundary and invalid cases that do not yet have a CSV file.
+Compiler flags: `-std=c11 -Wall -Wextra -Werror -pedantic`.
 
-Do not mark a test PASS until it has actually been run against the integrated program.
+The harness calls `read_records()` and reports the number of accepted records. It does not calculate Availability, Performance, Quality, OEE, energy per unit, classes, or the final report because Modules 2–4 are not integrated in this repository snapshot.
+
+The specification's R1 request for up to 500 records conflicts with R2's requirement that hour must be in the inclusive range 0–23 and strictly increase. Under both rules, at most 24 records are possible in one file. The current implementation retains a 500-element buffer but validates hour according to R2. Ask the instructor how to interpret this ambiguity.
